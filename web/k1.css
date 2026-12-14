@@ -43,7 +43,7 @@ a { color: var(--accent); text-underline-offset: 0.15em; }
 .k1-wrap { max-width: 46rem; margin: 0 auto; padding: 0 1.25rem; }
 
 /* Header */
-.k1-head { display: flex; gap: 1.25rem; align-items: center; padding: 2.5rem 0 1.5rem; flex-wrap: wrap; }
+.k1-head { display: flex; gap: 1.25rem; align-items: flex-start; padding: 2.5rem 0 1.5rem; flex-wrap: wrap; }
 .k1-head img { width: 5rem; height: 5rem; border-radius: 1.2rem; flex: none; }
 .k1-head h1 { margin: 0; font-size: clamp(2rem, 7vw, 3rem); line-height: 1.1; letter-spacing: -0.025em; font-weight: 700; }
 .k1-head p { margin: 0.35rem 0 0; color: var(--muted); max-width: 34rem; }
@@ -76,7 +76,9 @@ a { color: var(--accent); text-underline-offset: 0.15em; }
 }
 .k1-tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
 .k1-tab:hover { color: var(--ink); }
+.k1-panel { padding-top: 1.25rem; }
 .k1-panel[hidden] { display: none; }
+@media (min-width: 48rem) { .k1-tabs { margin: 0; padding: 0; } }
 .k1-js .k1-panel > .k1-panel-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 
 /* Text */
