@@ -1,0 +1,127 @@
+- K1 app family: shared kit, keys, and releases (design) #design
+    - Status: draft, waiting for approval
+    - Date: 2026-12-14
+    - Apps in scope: metronome (phone and Garmin watch), pitcher (phone), imgedt (phone)
+
+- Intent and why
+    - Make the three apps read as one family: same mood, feel, and design, with colors matched as far as the experience allows
+    - Release the phone apps on GitHub and F-Droid, the watch app on GitHub only (Garmin store later)
+    - Claude handles most of each release, the owner approves or does the final push
+    - More apps are coming, so everything must be written down well enough that a fresh LLM can do the same for a new app and keep the instructions current
+
+- Goals
+    - One shared repo, k1pp, that holds everything the apps have in common
+    - Related launcher icons across the apps
+    - The same Settings screen layout in every phone app: app name, version, GitHub repo link, issues link, Support section
+    - Version shown in Settings comes from the build, never hardcoded
+    - Each app has its own web page and description with links to GitHub release and F-Droid, all pages sharing one layout adjusted a little to each niche
+    - Metronome lives in its own repo, outside garmin_apps
+    - A key management scheme that needs no copy and paste
+    - An LLM playbook inside k1pp, covering new app setup, design, signing, releasing, F-Droid, and web page, which the LLM updates when it learns something
+
+- Non-goals
+    - Rewriting any app's features
+    - Moving pitcher or imgedt to a different UI toolkit just to match
+    - Releasing to the Garmin store now
+    - CI-based signing in GitHub Actions
+
+- Anti-goals (failure even if it technically works)
+    - Matching colors that hurt contrast or readability
+    - Changing pitcher or imgedt signing keys, which would break updates for current users
+    - Any key or password committed to a repo or written in a doc
+    - A kit that only works with a submodule, since F-Droid builds only from what is in the app repo
+
+- Constraints
+    - F-Droid: reproducible build from source, no proprietary libraries, nothing fetched outside the repo at build time
+    - The metronome phone app talks to Garmin Connect, which must be checked for F-Droid compatibility before submitting
+    - imgedt is Java views, pitcher and metronome are Kotlin and Compose, so the design is shared as tokens and a written spec, not as one code library
+    - pitcher keystore location is unknown (only the env var PITCHER_KEYSTORE is in the build file)
+    - Existing keys: pitcher fingerprint 64a8bf36..., imgedt fingerprint 69aa4c98..., both pinned in F-Droid recipes
+    - Project rules apply: loglog docs, data-driven content, no invented UI without approval, tests before every push
+    - The owner is the only one who touches key contents, runs the final push, and opens the F-Droid merge request (or approves Claude doing it)
+
+- Approaches considered #decision
+    - A: k1pp repo plus a sync script that copies the kit into each app repo and commits it there
+        - Self-contained app repos, F-Droid friendly, one source of truth
+        - Cost: re-sync whenever the kit changes
+        - Chosen by the owner
+    - B: a written spec each repo copies by hand
+        - No tooling, but drifts apart quickly
+    - C: git submodule
+        - Always current, but F-Droid and fresh clones get awkward
+
+- Decisions made by the owner #decision
+    - Shared kit repo named k1pp, with a sync script
+    - Metronome becomes its own repo
+    - Mood, feel, and design shared, shapes free, colors matched where they do not degrade the experience
+    - Each app gets its own web page, same feel, niche adjusted
+    - LLM instructions for future apps are part of the deliverable
+
+- Decisions proposed by Claude (owner can reject) #proposal
+    - One signing key per app, kept at ~/.config/k1-keys/APP/release.jks
+    - Passwords in pass, never in files or shell history
+    - One release script in k1pp, generalized from imgedt scripts/publish.sh, which finds the key, builds, signs, and verifies with apksigner
+    - Encrypted rsync backup of the key folder, set up by Claude, run by the owner
+    - Signing stays local
+    - Web pages on GitHub Pages in each app repo, sharing one CSS file from k1pp
+    - Garmin developer key stored in the same folder scheme
+
+- k1pp contents (first cut)
+    - tokens: colors, type scale, spacing, as data files
+    - web: shared CSS and page template
+    - spec: Settings and Support screen layout, icon family rules
+    - scripts: sync.sh, release.sh, key helper
+    - playbook: AGENTS.md style instructions for an LLM, with a checklist per app stage, plus a changelog of lessons learned
+    - Each app repo AGENTS.md points at the synced playbook, CLAUDE.md stays the one line @AGENTS.md wrapper
+
+- Order of work (each its own plan)
+    - [] 1. k1pp repo, key scheme, release script, playbook skeleton
+    - [] 2. Split metronome into its own repo with history kept
+    - [] 3. Design tokens, icons, Settings and Support in all three apps
+    - [] 4. Web pages for all three
+    - [] 5. Releases: GitHub for all, F-Droid for the phone apps, watch app on GitHub only
+    - [] 6. Garmin store, later
+
+- What Claude does and what the owner does
+    - Claude: all code, docs, icons, scripts, builds, tests, tags, release notes, F-Droid recipes with local fdroid build, branches
+    - Owner: provides the pitcher keystore, holds all key contents, approves the design look, runs the final push, opens F-Droid merge requests or approves it, Garmin account and submission
+
+- Answers and open items
+    - [x] Metronome repo: named metronome, public (owner confirmed)
+    - [x] imgedt F-Droid: no merge request has ever been opened (owner confirmed), so imgedt is a brand new F-Droid submission
+    - [] Keystore locations: PLACEHOLDER, owner will provide the pitcher and imgedt keystore paths later. Until then the key scheme is built and tested with a throwaway test key
+    - [] Metronome and F-Droid: BLOCKER found. android/app uses com.garmin.connectiq:ciq-companion-app-sdk 2.4.0 from Maven Central (libs.versions.toml, used in GarminWatchLink.kt). Its listed license is the Garmin Connect IQ SDK License Agreement, which is proprietary. F-Droid very likely rejects or flags it. Decision needed before step 5, see options below
+    - Options for the metronome phone app and F-Droid #decision
+        - 1. GitHub release only for the metronome phone app, F-Droid for pitcher and imgedt
+        - 2. Replace the SDK with a self-written free implementation of the Garmin Connect messaging, risky and possibly against the agreement
+        - 3. A second flavor of the app without the watch link, on F-Droid, with the watch link flavor on GitHub
+        - Claude leans to 3 if the phone app is still useful without the watch, otherwise 1
+
+- Left to the builder
+    - Exact token values and the icon family drawing, subject to owner approval of the look
+    - Script internals and file layout inside k1pp
+    - Whether to preserve metronome history with git filter-repo or start fresh (default: keep history)
+
+- Idea under discussion: standalone metronome with an optional watch add-on #proposal
+    - Owner wants the metronome phone app redesigned to be fully useful on its own
+    - Garmin users get watch features through an add-on, not through the main app
+    - Claude proposal: a separate small APK (the watch add-on) holding the Garmin SDK, released on GitHub only, found and linked from the main app
+    - The main app stays free of the Garmin SDK, so it can go to F-Droid, which replaces options 1 to 3 above if accepted
+    - Main app and add-on signed with the same key, talking over a signature-protected channel
+    - Open: Garmin license terms on redistributing the SDK inside the add-on are unclear, to be checked
+    - Status: being brainstormed, not yet a design
+
+- Metronome standalone redesign notes #proposal
+    - Owner confirmed the standalone app keeps every current phone feature and the owner likes it as is
+    - Future, not now: tap tempo (tap finds the tempo and follows it), and tap to sync the phase
+    - Now: appearing and disappearing options are hard to follow, wanted fix is a minimal grouping box plus a quiet animation, no clutter
+    - Garmin watch app install: no evidence that Garmin Connect on a phone installs own .prg files, so the Connect IQ store (private or unlisted listing first) is the route, with a deep link from the main app. USB OTG copy is a fallback idea only
+    - Watch add-on distribution: GitHub, plus an owner hosted F-Droid repo synced with rsync, plus IzzyOnDroid to check. Official F-Droid likely rejects the proprietary SDK
+
+- Appearing and disappearing options (approved by owner 2026-12-14) #decision
+    - Grouped options sit in a lightly tinted block with a thin left rule directly under the toggle that owns them
+    - Show and hide with AnimatedVisibility, fade plus expand, about 200 ms in, a bit quicker out, nothing else moves
+    - Move Land on the beat below Feedback on this phone so nothing under the thumb shifts when it appears
+    - Applies to tone pickers, vibration strength, Land on the beat, and the same pattern in Settings and in the other apps through the k1pp spec
+    - Test on the owner phone with the system reduce motion setting on, and keep the animation short enough that snapping instead is harmless
+    - No new UI elements beyond the grouping block and the animation
