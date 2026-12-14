@@ -75,6 +75,20 @@ adopt_refuses_wrong_fingerprint() {
     [ ! -e "$K1_KEYS_DIR/demo/release.jks" ] || { echo "key was copied anyway"; return 1; }
 }
 
+adopt_says_the_password_is_wrong_not_a_mismatch() {
+    setup_env
+    make_key "$T/old.jks" demo
+    # A keystore whose password differs from the one pass hands out.
+    OTHER=some-other-password keytool -genkeypair -storetype PKCS12 -keystore "$T/other.jks" -alias demo \
+        -keyalg RSA -keysize 2048 -validity 100 -dname "CN=other" -storepass:env OTHER -keypass:env OTHER >/dev/null 2>&1
+    if out="$("$KEYS" adopt demo "$T/other.jks" "$(printf 'a%.0s' {1..64})" 2>&1)"; then
+        echo "adopt accepted a keystore it cannot open"; return 1
+    fi
+    assert_contains "$out" "password is wrong"
+    case "$out" in *"fingerprint mismatch"*) echo "reported a mismatch for a wrong password"; return 1 ;; esac
+    [ ! -e "$K1_KEYS_DIR/demo/release.jks" ] || { echo "key was copied anyway"; return 1; }
+}
+
 adopt_accepts_matching_fingerprint() {
     setup_env
     make_key "$T/old.jks" demo
@@ -140,7 +154,7 @@ missing_pass_gives_clear_message() {
 }
 
 for t in pin_fills_the_placeholder_once pin_accepts_an_existing_pin_that_matches path_is_under_keys_dir create_makes_key_with_mode_600_and_dir_700 \
-    fingerprint_is_64_hex_chars adopt_refuses_wrong_fingerprint adopt_accepts_matching_fingerprint \
+    fingerprint_is_64_hex_chars adopt_refuses_wrong_fingerprint adopt_says_the_password_is_wrong_not_a_mismatch adopt_accepts_matching_fingerprint \
     refuses_world_readable_keystore backup_copies_with_private_modes usage_on_no_arguments \
     missing_pass_gives_clear_message; do
     run_test "$t"

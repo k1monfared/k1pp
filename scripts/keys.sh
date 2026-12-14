@@ -53,8 +53,16 @@ load_password() {
 }
 
 cert_fingerprint() { # keystore alias, password in K1_STOREPASS
-    keytool -exportcert -keystore "$1" -alias "$2" -storepass:env K1_STOREPASS 2>/dev/null \
-        | sha256sum | cut -d' ' -f1
+    # keytool prints its errors on stdout, so hash only after it has succeeded.
+    local cert
+    cert="$(mktemp)"
+    if ! keytool -exportcert -keystore "$1" -alias "$2" -storepass:env K1_STOREPASS > "$cert" 2>/dev/null; then
+        rm -f "$cert"
+        echo "keys.sh: keytool could not read alias '$2' from $1: the password is wrong or the alias is missing" >&2
+        return 1
+    fi
+    sha256sum < "$cert" | cut -d' ' -f1
+    rm -f "$cert"
 }
 
 cmd_create() {
