@@ -2,6 +2,7 @@
 # End to end dry run on a throwaway app: keys.sh create, sync.sh, release.sh without --publish.
 # Uses fakes for pass, gradlew, apksigner and gh, and a temp keys dir. Touches no real key.
 set -euo pipefail
+# shellcheck source=lib.sh
 source "$(dirname "$0")/lib.sh"
 SCRIPTS="$K1PP_ROOT/scripts"
 REAL_GIT="$(command -v git)"

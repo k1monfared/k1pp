@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests for scripts/keys.sh. Uses a temp keys dir, a fake pass and a throwaway key.
 set -euo pipefail
+# shellcheck source=lib.sh
 source "$(dirname "$0")/lib.sh"
 KEYS="$K1PP_ROOT/scripts/keys.sh"
 PW=throwaway-test-password

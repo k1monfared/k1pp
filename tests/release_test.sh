@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests for scripts/release.sh against a stub app repo with fake gradlew, gh, apksigner and git push.
 set -euo pipefail
+# shellcheck source=lib.sh
 source "$(dirname "$0")/lib.sh"
 RELEASE="$K1PP_ROOT/scripts/release.sh"
 PW=throwaway-test-password
@@ -102,7 +103,8 @@ stops_on_fingerprint_mismatch() {
 stops_on_apk_signed_with_other_key() {
     setup
     # The keystore matches but the APK carries a different signature.
-    export FAKE_DIGEST="$(printf 'c%.0s' {1..64})"
+    FAKE_DIGEST="$(printf 'c%.0s' {1..64})"
+    export FAKE_DIGEST
     if out="$(run_release --publish 2>&1)"; then echo "published a wrongly signed APK"; return 1; fi
     assert_contains "$out" "fingerprint"
     ! grep -q '^gh ' "$K1_CALLS" || { echo "gh was called"; return 1; }

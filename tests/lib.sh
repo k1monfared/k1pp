@@ -3,7 +3,8 @@
 set -euo pipefail
 
 K1PP_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-SCRATCH_BASE="${K1_TEST_TMP:-/tmp/claude-1000/s/719857742944/scratchpad}"
+export K1PP_ROOT
+SCRATCH_BASE="${K1_TEST_TMP:-${TMPDIR:-/tmp}}"
 mkdir -p "$SCRATCH_BASE"
 FAILED=0
 PASSED=0
@@ -22,7 +23,7 @@ run_test() {
     if [ "$rc" -eq 0 ]; then
         PASSED=$((PASSED + 1)); echo "  ok   $name"
     else
-        FAILED=$((FAILED + 1)); echo "  FAIL $name"; echo "$out" | sed 's/^/       /'
+        FAILED=$((FAILED + 1)); echo "  FAIL $name"; printf '%s\n' "$out" | while IFS= read -r line; do echo "       $line"; done
     fi
     rm -rf "$T"
 }

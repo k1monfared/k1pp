@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Tests for scripts/sync.sh against a temp kit repo and a temp app repo.
 set -euo pipefail
+# shellcheck source=lib.sh
 source "$(dirname "$0")/lib.sh"
 
 # Build a small kit git repo in $T/kit with the real sync.sh, and an empty app in $T/app.
