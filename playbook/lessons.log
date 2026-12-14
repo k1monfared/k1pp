@@ -14,3 +14,9 @@
     - Test a page at 320 px wide for sideways scrolling, with script off and on, in dark mode, and by following a link into a tab such as page#install
     - The Playwright browser can only save screenshots inside the folder it was started in, use a relative filename
     - Pushing to an existing repo needs the owner's approval each time, prepare commits and hand over the push commands
+
+- 2026-12-14 add-on and settings #lesson
+    - The add-on is a bound service with a Messenger. A Kotlin service that uses Dispatchers.Main also needs kotlinx-coroutines-android, or it crashes on the first message
+    - Two classes that refer to each other through a lambda (a handler and the protocol core) need explicit types, or the Kotlin compiler reports a recursive type problem
+    - Keep the protocol in a class with no Android types so a plain JVM test can cover it
+    - The kit test settings_test.sh compares the Compose and views code with tokens/support.json after joining split string literals

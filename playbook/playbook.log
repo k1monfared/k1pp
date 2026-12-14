@@ -46,10 +46,17 @@
     - Link the GitHub release and F-Droid
     - No emojis in web design, use text labels or SVG icons
 
+- Settings screen
+    - Read spec/settings.log. Use the shared About section first and the shared Support section last, do not rebuild them
+    - Put the synced android/ source folder into the app's sources, and pass the version from the build
+
 - Add-on pattern for proprietary SDKs
     - Keep the main app free of proprietary SDKs so it can go to F-Droid
     - Put the SDK in a separate small APK signed with the same key, released on GitHub only
     - The main app finds and links to the add-on, and they talk over a signature protected channel
+    - Three Gradle modules: link (the shared protocol, no SDK), app (the main app, depends on link) and addon (the SDK and a bound Messenger service). Metronome is the worked example in android/
+    - The add-on service needs a signature permission that both apps declare, and the main app lists the add-on package in queries
+    - Both APKs read one version file and are signed with the same key by release.sh, so the permission works
     - Check the SDK license terms on redistribution before shipping an add-on
 
 - When to update this playbook

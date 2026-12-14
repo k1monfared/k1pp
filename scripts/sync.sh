@@ -1,10 +1,10 @@
 #!/usr/bin/env bash
-# Copies the kit (tokens, web, spec, playbook) from the committed kit HEAD into
+# Copies the kit (tokens, web, spec, playbook, android) from the committed kit HEAD into
 # APP_REPO_DIR/k1pp/ and writes k1pp/VERSION with the kit's short commit.
 set -euo pipefail
 
 KIT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
-FOLDERS=(tokens web spec playbook)
+FOLDERS=(tokens web spec playbook android)
 
 usage() {
     cat <<'USAGE'
