@@ -13,6 +13,7 @@ usage() {
 Usage: release.sh [--dry-run | --publish]   (run from inside the app repo, needs k1pp.app.env)
   default / --dry-run  check, build, sign, verify, print the release notes, then stop
   --publish            also create tag vVERSION, push that tag, and run gh release create
+An optional EXTRA_APK_GLOBS in k1pp.app.env adds more APKs (an add-on app), checked against the same key.
 Steps stop at the first failure: clean git tree, tag not yet existing, key fingerprint,
 build, apksigner verify, APK fingerprint equals EXPECTED_SHA256, release notes present.
 Copy scripts/app.env.example to k1pp.app.env in the app repo to set it up.
@@ -101,6 +102,23 @@ APK_FP="$(printf '%s\n' "$CERTS" | sed -nE 's/.*Signer #1 certificate SHA-256 di
     || die "APK signing fingerprint mismatch: APK has $APK_FP, expected $EXPECTED_SHA256, not publishing"
 echo "APK $APK is signed with the expected key ($APK_FP)"
 
+# 6b. more APKs of the same release (for example an add-on app), each signed with the same key
+EXTRA_APKS=()
+if [ -n "${EXTRA_APK_GLOBS:-}" ]; then
+    # shellcheck disable=SC2086
+    for g in $EXTRA_APK_GLOBS; do
+        # shellcheck disable=SC2086
+        f="$(ls -t $g 2>/dev/null | head -n1 || true)"
+        [ -n "$f" ] && [ -f "$f" ] || die "no APK matches $g after the build"
+        CERTS="$("$APKSIGNER_BIN" verify --print-certs "$f")" || die "apksigner verify failed for $f"
+        fp="$(printf '%s\n' "$CERTS" | sed -nE 's/.*Signer #1 certificate SHA-256 digest: ([0-9a-fA-F]{64}).*/\1/p' | head -n1 | tr 'A-F' 'a-f')"
+        [ "$fp" = "$EXPECTED_SHA256" ] \
+            || die "APK signing fingerprint mismatch for $f: has $fp, expected $EXPECTED_SHA256, not publishing"
+        echo "APK $f is signed with the expected key ($fp)"
+        EXTRA_APKS+=("$f")
+    done
+fi
+
 # 7. release notes
 NOTES="fastlane/metadata/android/en-US/changelogs/$CODE.txt"
 [ -f "$NOTES" ] || die "release notes $NOTES not found"
@@ -116,10 +134,14 @@ fi
 # 8. publish
 OUT="$(mktemp -d)"
 trap 'rm -rf "$OUT"' EXIT
-cp "$APK" "$OUT/"
-(cd "$OUT" && sha256sum "$(basename "$APK")" > "$(basename "$APK").sha256")
+ASSETS=()
+for f in "$APK" "${EXTRA_APKS[@]}"; do
+    cp "$f" "$OUT/"
+    (cd "$OUT" && sha256sum "$(basename "$f")" > "$(basename "$f").sha256")
+    ASSETS+=("$OUT/$(basename "$f")" "$OUT/$(basename "$f").sha256")
+done
 git tag -a "$TAG" -m "$NAME $VERSION"
 git push origin "$TAG"
-gh release create "$TAG" "$OUT/$(basename "$APK")" "$OUT/$(basename "$APK").sha256" \
+gh release create "$TAG" "${ASSETS[@]}" \
     --repo "$REPO" --title "$NAME $VERSION" --notes-file "$NOTES"
 echo "published $TAG to $REPO"

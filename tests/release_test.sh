@@ -31,7 +31,10 @@ FAKE
 #!/usr/bin/env bash
 echo "apksigner $*" >> "$K1_CALLS"
 echo "Signer #1 certificate DN: CN=demo"
-echo "Signer #1 certificate SHA-256 digest: $FAKE_DIGEST"
+case "$*" in
+    *addon*) echo "Signer #1 certificate SHA-256 digest: ${FAKE_DIGEST_ADDON:-$FAKE_DIGEST}" ;;
+    *) echo "Signer #1 certificate SHA-256 digest: $FAKE_DIGEST" ;;
+esac
 FAKE
     cat > "$T/bin/git" <<FAKE
 #!/usr/bin/env bash
@@ -51,6 +54,8 @@ echo "gradlew $*" >> "$K1_CALLS"
 echo "build env: keystore=${K1_KEYSTORE:-unset} alias=${K1_KEY_ALIAS:-unset} password=$([ -n "${K1_KEYSTORE_PASSWORD:-}" ] && echo set || echo unset)" >> "$K1_CALLS"
 mkdir -p app/build/outputs/apk/release
 cp "$PREBUILT" app/build/outputs/apk/release/demo-release.apk
+mkdir -p addon/build/outputs/apk/release
+cp "$PREBUILT" addon/build/outputs/apk/release/demo-addon-release.apk
 FAKE
     chmod +x "$APP/gradlew"
     export PREBUILT="$T/prebuilt.apk"
@@ -138,6 +143,41 @@ publish_calls_gh_release_create_with_apk() {
     [ -n "$("$REAL_GIT" -C "$APP" tag)" ] || { echo "no tag"; return 1; }
 }
 
+with_addon() {
+    echo "EXTRA_APK_GLOBS='addon/build/outputs/apk/release/*.apk'" >> "$APP/k1pp.app.env"
+    "$REAL_GIT" -C "$APP" -c user.name=t -c user.email=t@t commit -qam addon
+}
+
+publish_attaches_the_extra_apk_too() {
+    setup
+    with_addon
+    run_release --publish >/dev/null 2>&1
+    line="$(grep '^gh release create' "$K1_CALLS")"
+    assert_contains "$line" "demo-release.apk"
+    assert_contains "$line" "demo-addon-release.apk"
+    assert_contains "$line" "demo-addon-release.apk.sha256"
+}
+
+stops_when_the_extra_apk_has_another_key() {
+    setup
+    with_addon
+    FAKE_DIGEST_ADDON="$(printf 'd%.0s' {1..64})"
+    export FAKE_DIGEST_ADDON
+    if out="$(run_release --publish 2>&1)"; then echo "published an add-on with the wrong key"; return 1; fi
+    assert_contains "$out" "demo-addon-release.apk"
+    ! grep -q '^gh ' "$K1_CALLS" || { echo "gh was called"; return 1; }
+    [ -z "$("$REAL_GIT" -C "$APP" tag)" ] || { echo "tag was created"; return 1; }
+}
+
+stops_when_the_extra_apk_is_missing() {
+    setup
+    with_addon
+    echo "EXTRA_APK_GLOBS='nothing/here/*.apk'" >> "$APP/k1pp.app.env"
+    "$REAL_GIT" -C "$APP" -c user.name=t -c user.email=t@t commit -qam missing
+    if out="$(run_release --publish 2>&1)"; then echo "published without the extra apk"; return 1; fi
+    assert_contains "$out" "nothing/here"
+}
+
 usage_when_no_app_env() {
     setup
     rm "$APP/k1pp.app.env"
@@ -147,7 +187,8 @@ usage_when_no_app_env() {
 
 for t in stops_on_dirty_tree stops_when_tag_exists stops_on_fingerprint_mismatch \
     stops_on_apk_signed_with_other_key dry_run_never_calls_gh \
-    publish_calls_gh_release_create_with_apk usage_when_no_app_env; do
+    publish_calls_gh_release_create_with_apk usage_when_no_app_env \
+    publish_attaches_the_extra_apk_too stops_when_the_extra_apk_has_another_key stops_when_the_extra_apk_is_missing; do
     run_test "$t"
 done
 finish

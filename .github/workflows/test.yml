@@ -1,0 +1,15 @@
+name: test
+on:
+  push:
+  pull_request:
+jobs:
+  kit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install tools the tests use
+        run: sudo apt-get update && sudo apt-get install -y shellcheck rsync
+      - name: Shellcheck
+        run: shellcheck -x -P tests scripts/*.sh tests/*.sh
+      - name: Kit tests
+        run: git config --global user.email ci@example.com && git config --global user.name ci && bash tests/run.sh
