@@ -15,6 +15,7 @@ Usage: keys.sh COMMAND ARGS
   fingerprint APP                print the certificate SHA-256, lower-case hex, no colons
   check APP                      verify the keystore exists and only the owner can use it
   adopt APP FILE EXPECTED_SHA256 copy an existing keystore in, only if its fingerprint matches
+  pin APP ENVFILE                write the key's fingerprint into EXPECTED_SHA256 of k1pp.app.env, once. Never changes a real pin
   backup DEST                    rsync the key folder to DEST with private modes
 Environment: K1_KEYS_DIR (default ~/.config/k1-keys), K1_PASS (default pass)
 USAGE
@@ -82,6 +83,20 @@ cmd_fingerprint() {
     cert_fingerprint "$(ks_path "$1")" "$1"
 }
 
+cmd_pin() {
+    local app="$1" file="$2" fp current
+    [ -f "$file" ] || die "no such file: $file"
+    fp="$(cmd_fingerprint "$app")" || exit 1
+    current="$(sed -n 's/^EXPECTED_SHA256=//p' "$file" | head -n1)"
+    [ -n "$current" ] || die "$file has no EXPECTED_SHA256 line"
+    if [ "$current" = "$fp" ]; then echo "$file already pins this key"; return 0; fi
+    [[ "$current" =~ ^0{64}$ ]] || die "$file already pins a different key ($current), refusing to change a pin"
+    local tmp; tmp="$(mktemp)"
+    sed "s/^EXPECTED_SHA256=.*/EXPECTED_SHA256=$fp/" "$file" > "$tmp" && cat "$tmp" > "$file"
+    rm -f "$tmp"
+    echo "pinned $fp in $file"
+}
+
 cmd_adopt() {
     local app="$1" src="$2" want="$3" ks dir got
     ks="$(ks_path "$app")"; dir="$(dirname "$ks")"
@@ -117,6 +132,7 @@ case "$cmd" in
     fingerprint) [ "$#" -eq 1 ] || { usage >&2; exit 1; }; cmd_fingerprint "$1" ;;
     check) [ "$#" -eq 1 ] || { usage >&2; exit 1; }; check_perms "$1" ;;
     adopt) [ "$#" -eq 3 ] || { usage >&2; exit 1; }; cmd_adopt "$1" "$2" "$3" ;;
+    pin) [ "$#" -eq 2 ] || { usage >&2; exit 1; }; cmd_pin "$1" "$2" ;;
     backup) [ "$#" -eq 1 ] || { usage >&2; exit 1; }; cmd_backup "$1" ;;
     -h|--help|help) usage ;;
     *) usage >&2; exit 1 ;;

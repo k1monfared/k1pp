@@ -86,6 +86,27 @@ adopt_accepts_matching_fingerprint() {
     assert_eq "$("$KEYS" fingerprint demo)" "$want"
 }
 
+pin_fills_the_placeholder_once() {
+    setup_env
+    install_key demo
+    printf 'APP=demo\nEXPECTED_SHA256=%s\n' "$(printf '0%.0s' {1..64})" > "$T/app.env"
+    "$KEYS" pin demo "$T/app.env" >/dev/null
+    assert_eq "$(sed -n 's/^EXPECTED_SHA256=//p' "$T/app.env")" "$("$KEYS" fingerprint demo)"
+    assert_eq "$(grep -c '^APP=demo' "$T/app.env")" 1
+    # Pinned now, so a second pin with a different key must refuse and leave the file alone.
+    before="$(cat "$T/app.env")"
+    rm -rf "$K1_KEYS_DIR/demo"; install_key demo
+    if "$KEYS" pin demo "$T/app.env" >/dev/null 2>&1; then echo "pinned over an existing pin"; return 1; fi
+    [ "$(cat "$T/app.env")" = "$before" ] || { echo "an existing pin was changed"; return 1; }
+}
+
+pin_accepts_an_existing_pin_that_matches() {
+    setup_env
+    install_key demo
+    printf 'EXPECTED_SHA256=%s\n' "$("$KEYS" fingerprint demo)" > "$T/app.env"
+    "$KEYS" pin demo "$T/app.env" >/dev/null
+}
+
 refuses_world_readable_keystore() {
     setup_env
     install_key demo
@@ -118,7 +139,7 @@ missing_pass_gives_clear_message() {
     assert_contains "$out" "pass"
 }
 
-for t in path_is_under_keys_dir create_makes_key_with_mode_600_and_dir_700 \
+for t in pin_fills_the_placeholder_once pin_accepts_an_existing_pin_that_matches path_is_under_keys_dir create_makes_key_with_mode_600_and_dir_700 \
     fingerprint_is_64_hex_chars adopt_refuses_wrong_fingerprint adopt_accepts_matching_fingerprint \
     refuses_world_readable_keystore backup_copies_with_private_modes usage_on_no_arguments \
     missing_pass_gives_clear_message; do
