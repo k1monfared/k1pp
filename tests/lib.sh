@@ -10,10 +10,15 @@ PASSED=0
 
 # Run function $1 in a subshell with a fresh temp dir in $T.
 run_test() {
-    local name="$1" out rc=0
+    local name="$1" out rc
     T="$(mktemp -d "$SCRATCH_BASE/k1pp-test.XXXXXX")"
     export T
-    out="$( (set -e; "$name") 2>&1 )" || rc=$?
+    # Not inside an if or || list, so set -e stays active in the test body.
+    set +e
+    ( set -e; "$name" ) > "$T.out" 2>&1
+    rc=$?
+    set -e
+    out="$(cat "$T.out")"; rm -f "$T.out"
     if [ "$rc" -eq 0 ]; then
         PASSED=$((PASSED + 1)); echo "  ok   $name"
     else
