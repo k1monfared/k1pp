@@ -96,7 +96,7 @@ APK="$(ls -t $APK_GLOB 2>/dev/null | head -n1 || true)"
 
 # 6. verify signature
 CERTS="$("$APKSIGNER_BIN" verify --print-certs "$APK")" || die "apksigner verify failed for $APK"
-APK_FP="$(printf '%s\n' "$CERTS" | sed -nE 's/.*Signer #1 certificate SHA-256 digest: ([0-9a-fA-F]{64}).*/\1/p' | head -n1 | tr 'A-F' 'a-f')"
+APK_FP="$(printf '%s\n' "$CERTS" | sed -nE 's/.*[Ss]igner.*certificate SHA-256 digest: ([0-9a-fA-F]{64}).*/\1/p' | head -n1 | tr 'A-F' 'a-f')"
 [ -n "$APK_FP" ] || die "no signer certificate found in apksigner output"
 [ "$APK_FP" = "$EXPECTED_SHA256" ] \
     || die "APK signing fingerprint mismatch: APK has $APK_FP, expected $EXPECTED_SHA256, not publishing"
@@ -111,7 +111,7 @@ if [ -n "${EXTRA_APK_GLOBS:-}" ]; then
         f="$(ls -t $g 2>/dev/null | head -n1 || true)"
         [ -n "$f" ] && [ -f "$f" ] || die "no APK matches $g after the build"
         CERTS="$("$APKSIGNER_BIN" verify --print-certs "$f")" || die "apksigner verify failed for $f"
-        fp="$(printf '%s\n' "$CERTS" | sed -nE 's/.*Signer #1 certificate SHA-256 digest: ([0-9a-fA-F]{64}).*/\1/p' | head -n1 | tr 'A-F' 'a-f')"
+        fp="$(printf '%s\n' "$CERTS" | sed -nE 's/.*[Ss]igner.*certificate SHA-256 digest: ([0-9a-fA-F]{64}).*/\1/p' | head -n1 | tr 'A-F' 'a-f')"
         [ "$fp" = "$EXPECTED_SHA256" ] \
             || die "APK signing fingerprint mismatch for $f: has $fp, expected $EXPECTED_SHA256, not publishing"
         echo "APK $f is signed with the expected key ($fp)"

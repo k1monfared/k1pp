@@ -32,9 +32,12 @@ FAKE
 echo "apksigner $*" >> "$K1_CALLS"
 echo "Signer #1 certificate DN: CN=demo"
 case "$*" in
-    *addon*) echo "Signer #1 certificate SHA-256 digest: ${FAKE_DIGEST_ADDON:-$FAKE_DIGEST}" ;;
-    *) echo "Signer #1 certificate SHA-256 digest: $FAKE_DIGEST" ;;
+    *addon*) d="${FAKE_DIGEST_ADDON:-$FAKE_DIGEST}" ;;
+    *) d="$FAKE_DIGEST" ;;
 esac
+# Build tools 37 and later print "V2 Signer:" in place of "Signer #1".
+if [ -n "${FAKE_SIGNER_V2:-}" ]; then echo "V2 Signer: certificate SHA-256 digest: $d"
+else echo "Signer #1 certificate SHA-256 digest: $d"; fi
 FAKE
     cat > "$T/bin/git" <<FAKE
 #!/usr/bin/env bash
@@ -178,6 +181,13 @@ stops_when_the_extra_apk_is_missing() {
     assert_contains "$out" "nothing/here"
 }
 
+reads_the_newer_apksigner_output() {
+    setup
+    export FAKE_SIGNER_V2=1
+    run_release --publish >/dev/null 2>&1 || { echo "refused the newer apksigner format"; return 1; }
+    grep -q '^gh release create' "$K1_CALLS" || { echo "nothing published"; return 1; }
+}
+
 usage_when_no_app_env() {
     setup
     rm "$APP/k1pp.app.env"
@@ -188,7 +198,7 @@ usage_when_no_app_env() {
 for t in stops_on_dirty_tree stops_when_tag_exists stops_on_fingerprint_mismatch \
     stops_on_apk_signed_with_other_key dry_run_never_calls_gh \
     publish_calls_gh_release_create_with_apk usage_when_no_app_env \
-    publish_attaches_the_extra_apk_too stops_when_the_extra_apk_has_another_key stops_when_the_extra_apk_is_missing; do
+    reads_the_newer_apksigner_output publish_attaches_the_extra_apk_too stops_when_the_extra_apk_has_another_key stops_when_the_extra_apk_is_missing; do
     run_test "$t"
 done
 finish
