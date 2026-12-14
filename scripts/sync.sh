@@ -8,9 +8,11 @@ FOLDERS=(tokens web spec playbook)
 
 usage() {
     cat <<'USAGE'
-Usage: sync.sh APP_REPO_DIR [--check] [--force]
-  --check  copy nothing, exit 1 if the app's k1pp/ differs from the kit
-  --force  overwrite even when k1pp/ has local edits
+Usage: sync.sh APP_REPO_DIR [--check] [--force] [--web-to DIR]
+  --check        copy nothing, exit 1 if the app's k1pp/ differs from the kit
+  --force        overwrite even when k1pp/ has local edits
+  --web-to DIR   also put the kit's web files in APP_REPO_DIR/DIR, for a site
+                 that is served from a folder such as docs/ (GitHub Pages)
 USAGE
 }
 
@@ -18,15 +20,20 @@ die() { echo "sync.sh: $*" >&2; exit 1; }
 
 [ "$#" -ge 1 ] || { usage >&2; exit 1; }
 APP="$1"; shift
-CHECK=0; FORCE=0
-for a in "$@"; do
-    case "$a" in
+CHECK=0; FORCE=0; WEB_TO=""
+while [ "$#" -gt 0 ]; do
+    case "$1" in
         --check) CHECK=1 ;;
         --force) FORCE=1 ;;
+        --web-to) [ "$#" -ge 2 ] || { usage >&2; exit 1; }; WEB_TO="$2"; shift ;;
         *) usage >&2; exit 1 ;;
     esac
+    shift
 done
 [ -d "$APP" ] || die "no such folder: $APP"
+case "$WEB_TO" in
+    /* | *..*) die "--web-to must be a folder inside the app, got '$WEB_TO'" ;;
+esac
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
@@ -47,7 +54,12 @@ DEST="$APP/k1pp"
 
 if [ "$CHECK" -eq 1 ]; then
     [ -d "$DEST" ] || { echo "no $DEST yet, run sync.sh without --check"; exit 1; }
-    if diff -r "$TMP/new" "$DEST"; then
+    status=0
+    diff -r "$TMP/new" "$DEST" || status=1
+    if [ -n "$WEB_TO" ]; then
+        diff -r "$TMP/new/web" "$APP/$WEB_TO" || status=1
+    fi
+    if [ "$status" -eq 0 ]; then
         echo "k1pp in $APP is up to date"
         exit 0
     fi
@@ -71,4 +83,9 @@ fi
 
 mkdir -p "$DEST"
 rsync -ac --delete "$TMP/new/" "$DEST/"
+if [ -n "$WEB_TO" ]; then
+    mkdir -p "$APP/$WEB_TO"
+    rsync -ac --delete "$TMP/new/web/" "$APP/$WEB_TO/"
+    echo "synced the kit's web files into $APP/$WEB_TO"
+fi
 echo "synced kit $(cat "$DEST/VERSION") into $DEST"

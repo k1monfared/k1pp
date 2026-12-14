@@ -83,6 +83,26 @@ resync_after_kit_change_without_edits() {
     assert_eq "$(cat "$APP/k1pp/VERSION")" "$(git -C "$KIT" rev-parse --short HEAD)"
 }
 
+web_to_also_copies_web_files_for_pages() {
+    setup
+    "$SYNC" "$APP" --web-to docs/k1 >/dev/null
+    assert_file "$APP/docs/k1/k1.css"
+    assert_file "$APP/k1pp/web/k1.css"
+    "$SYNC" "$APP" --web-to docs/k1 --check >/dev/null
+}
+
+web_to_check_fails_when_page_copy_differs() {
+    setup
+    "$SYNC" "$APP" --web-to docs/k1 >/dev/null
+    echo 'edited' >> "$APP/docs/k1/k1.css"
+    if "$SYNC" "$APP" --web-to docs/k1 --check >/dev/null 2>&1; then echo "check missed a changed page copy"; return 1; fi
+}
+
+web_to_refuses_path_outside_the_app() {
+    setup
+    if "$SYNC" "$APP" --web-to ../elsewhere >/dev/null 2>&1; then echo "accepted a path outside the app"; return 1; fi
+}
+
 usage_on_no_arguments() {
     setup
     out="$("$SYNC" 2>&1)" && { echo "expected non-zero"; return 1; }
@@ -91,7 +111,9 @@ usage_on_no_arguments() {
 
 for t in copies_folders_and_writes_version check_passes_when_equal check_fails_when_different \
     refuses_local_edits_without_force force_overwrites_local_edits \
-    resync_after_kit_change_without_edits usage_on_no_arguments; do
+    resync_after_kit_change_without_edits usage_on_no_arguments \
+    web_to_also_copies_web_files_for_pages web_to_check_fails_when_page_copy_differs \
+    web_to_refuses_path_outside_the_app; do
     run_test "$t"
 done
 finish
