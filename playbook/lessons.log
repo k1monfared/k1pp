@@ -1,0 +1,9 @@
+- Lessons learned #lessons
+    - 2026-12-14: imgedt's older publish script uploaded the signing key and its password to GitHub secrets
+        - Why it matters: the key left the owner's machine
+        - Rule now: signing stays local, release.sh never touches GitHub secrets
+    - 2026-12-14: the Garmin Connect IQ companion SDK is proprietary, so official F-Droid very likely rejects an app that includes it
+        - Rule now: keep the SDK out of the main app and ship it in a GitHub only add-on
+    - 2026-12-14: AllowedAPKSigningKeys pins in F-Droid recipes must not change for existing apps
+        - Why it matters: a different key means current users cannot update
+        - Rule now: adopt old keys into the key scheme only when the fingerprint matches
