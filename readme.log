@@ -1,0 +1,5 @@
+- k1pp, the shared kit for the K1 app family
+    - Design tokens, shared web files, a written spec, key and release scripts, and an LLM playbook
+    - Copied into each app repo with scripts/sync.sh
+    - Tests: tests/run.sh
+    - License: GPL-3.0-only
