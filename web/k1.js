@@ -46,6 +46,7 @@
       if (el) el.scrollIntoView();
     });
     show(indexForHash(), false);
+    document.documentElement.classList.add('k1-ready');
     var target = document.getElementById(decodeURIComponent(location.hash.slice(1)));
     if (target) target.scrollIntoView();
   }

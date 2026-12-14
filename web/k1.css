@@ -77,6 +77,8 @@ a { color: var(--accent); text-underline-offset: 0.15em; }
 .k1-tab[aria-selected="true"] { color: var(--ink); border-bottom-color: var(--accent); }
 .k1-tab:hover { color: var(--ink); }
 .k1-panel { padding-top: 1.25rem; }
+/* With script, until it has chosen a tab only the first panel shows. Without script all of them show. */
+.k1-js:not(.k1-ready) .k1-panel + .k1-panel { display: none; }
 .k1-panel[hidden] { display: none; }
 @media (min-width: 48rem) { .k1-tabs { margin: 0; padding: 0; } }
 .k1-js .k1-panel > .k1-panel-title { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
