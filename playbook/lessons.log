@@ -7,3 +7,10 @@
     - 2026-12-14: AllowedAPKSigningKeys pins in F-Droid recipes must not change for existing apps
         - Why it matters: a different key means current users cannot update
         - Rule now: adopt old keys into the key scheme only when the fingerprint matches
+
+- 2026-12-14 web pages #lesson
+    - The shared page styles and tab script live in web/. Put them into an app that serves its page from docs/ with: scripts/sync.sh APP_REPO --web-to docs/k1. The kit has to be committed first, sync copies the committed state
+    - The tab panels must not carry the hidden attribute in the html, the script hides them. Otherwise people without script cannot read two thirds of the page
+    - Test a page at 320 px wide for sideways scrolling, with script off and on, in dark mode, and by following a link into a tab such as page#install
+    - The Playwright browser can only save screenshots inside the folder it was started in, use a relative filename
+    - Pushing to an existing repo needs the owner's approval each time, prepare commits and hand over the push commands

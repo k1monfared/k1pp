@@ -57,3 +57,9 @@
     - Fix the text in playbook.log and add a dated entry to lessons.log saying what happened and why
     - Update the playbook in k1pp first, then run sync.sh for every app repo
     - Keep the writing style of the owner: no em dashes, no en dashes, no semicolons
+
+- Web page steps #playbook
+    - Read spec/web-page.log, copy the structure of an existing app page, set only the --signal color and the words
+    - Run scripts/sync.sh APP_REPO --web-to docs/k1 after every kit change, and sync.sh --check to prove the copy is current
+    - Fill any generated lists from the app's data file, never type them by hand
+    - Look at it at 390 px and 1280 px, in light and dark, before handing it over
