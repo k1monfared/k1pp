@@ -67,10 +67,10 @@ a { color: var(--accent); text-underline-offset: 0.15em; }
   overflow-x: auto; scrollbar-width: none;
 }
 .k1-tabs::-webkit-scrollbar { display: none; }
-.k1-js .k1-tabs { display: flex; gap: 0.25rem; }
+.k1-js .k1-tabs { display: flex; }
 .k1-tab {
-  flex: 1 0 auto; min-height: 3rem; padding: 0 1rem;
-  font: inherit; font-weight: 600; color: var(--muted);
+  flex: 1 1 auto; min-height: 3rem; padding: 0 0.5rem; text-align: center;
+  font: inherit; font-size: 0.97rem; font-weight: 600; color: var(--muted);
   background: none; border: 0; border-bottom: 3px solid transparent; margin-bottom: -1px;
   cursor: pointer; white-space: nowrap;
 }
